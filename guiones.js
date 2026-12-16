@@ -4,13 +4,14 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const plata = (n) => (Math.round(n) < 0 ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('es-AR');
 const min = (s) => s[0].toLowerCase() + s.slice(1);
 const dias = (n) => (n === 1 ? '1 día' : `${n} días`);
-const paso = (a, t) => ({ a, t });
+// extra: carga (lo que lleva en la mano el que viene), camion, fiesta
+const paso = (a, t, extra) => ({ a, t, ...extra });
 const pregunta = (a, titulo, hoja, porque, opciones) => ({ a, titulo, hoja, porque, opciones });
 const op = (t, dijo, sigue) => ({ t, dijo, sigue });
 
 const fila = (f) => f.map((c) => `<td>${c}</td>`).join('');
 const tabla = (cab, filas, total) => `<table><thead><tr>${cab.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => `<tr>${fila(f)}</tr>`).join('')}${total ? `<tr class="total">${fila(total)}</tr>` : ''}</tbody></table>`;
-const placa = (r, p, texto) => `<div class="placa">${icono(p.i || r.icono)}<b>${esc(p.n)}</b></div><p>${esc(texto)}</p>`;
+const placa = (r, p, texto) => `<div class="post"><p class="cuenta"><i></i>{{empresa}}</p><div class="foto">${icono(p.i || r.icono)}<b>${esc(p.n)}</b></div><p>${esc(texto)}</p></div>`;
 
 const GUION = {
   pedido(r) {
@@ -23,14 +24,15 @@ const GUION = {
         ...(d ? [['Descuento del 5%', plata(-neto * d)]] : []), ['IVA 21%', plata(n * 0.21)],
       ], ['Total', plata(n * 1.21)]);
     };
-    const cobro = (d) => {
+    const cobro = (d, completo) => {
       const total = neto * (1 - d) * 1.21;
       return [
         paso('facturacion', `Preparó la factura para ${r.cliente} con los datos del presupuesto.`),
         pregunta('facturacion', `¿Emito la factura a ${r.cliente}?`, hoja(d), 'Coincide con el presupuesto que aceptaron. Al emitirla queda registrada en ARCA.', [
           op('Emitila', 'Aprobaste la factura.', [
             paso('administracion', `Anotó que ${r.cliente} tiene que pagar ${plata(total)} y puso un recordatorio para dentro de 7 días.`),
-            paso('marketing', `Sumó a ${r.cliente} a la lista de empresas que compran por cantidad, para volver a escribirles.`)]),
+            paso('marketing', `Sumó a ${r.cliente} a la lista de empresas que compran por cantidad, para volver a escribirles.`),
+            paso('stock', completo ? 'Tres días después llegó lo que faltaba. Armó el pedido completo y lo despachó.' : 'Armó la primera entrega y la despachó.', { camion: true, fiesta: true })]),
           op('Esperá a que paguen', 'Pediste facturar cuando paguen.', [
             paso('administracion', `Dejó la factura en espera. Avisa apenas entren los ${plata(total)}.`)]),
         ]),
@@ -38,12 +40,12 @@ const GUION = {
     };
     const acepta = (d) => [
       paso('ventas', `Le mandó el presupuesto a ${r.quien}.`),
-      paso('atencion', `${r.quien} contestó que sí. Acá pasan segundos, en la vida real pueden ser días.`),
+      paso('atencion', `${r.quien} contestó que sí. Acá pasan segundos, en la vida real pueden ser días.`, { fiesta: true }),
       paso('stock', `Reservó lo que hay: ${a.s} de ${min(a.n)} y ${qb} de ${min(b.n)}.`),
       pregunta('proveedores', `¿Compro lo que falta para ${r.cliente}?`,
         tabla(['Orden de compra', 'Importe'], [[`${falta} × ${min(a.n)}<small>${sur.n}, llega en ${dias(sur.dias)}</small>`, plata(compra)]]),
         `Tenés ${a.s} y pidieron ${qa}. ${sur.n} sale ${Math.round((1 - sur.f) * 100)}% menos que tu proveedor de siempre.`, [
-          op('Comprá', 'Aprobaste la compra.', [paso('proveedores', `Mandó la orden a ${sur.n}. Llega en ${dias(sur.dias)}.`), ...cobro(d)]),
+          op('Comprá', 'Aprobaste la compra.', [paso('proveedores', `Mandó la orden a ${sur.n}. Llega en ${dias(sur.dias)}.`), ...cobro(d, true)]),
           op('No, entregá lo que hay', 'Preferiste entregar en dos partes.', [paso('atencion', `Le avisó a ${r.quien} que ${falta === 1 ? 'la unidad que falta va' : `las ${falta} unidades que faltan van`} en una segunda entrega.`), ...cobro(d)]),
         ]),
     ];
@@ -131,7 +133,7 @@ const GUION = {
       pregunta('atencion', '¿Le contesto esto a Lucía?',
         `<p>Hola Lucía, tenés razón, nos equivocamos al armar tu pedido.</p><p>Mañana te llevamos lo que compraste (${min(pidio.n)}) y en la misma visita retiramos lo que te llegó. No tenés que pagar nada.</p>`,
         'Hay stock y el error fue de la empresa, por eso propone el cambio sin cargo.', [
-          op('Mandalo', 'Aprobaste el cambio.', [paso('atencion', 'Le mandó la respuesta a Lucía.'), paso('stock', 'Separó el producto correcto y pidió el retiro del otro.'), fin]),
+          op('Mandalo', 'Aprobaste el cambio.', [paso('atencion', 'Le mandó la respuesta a Lucía.'), paso('stock', 'Separó el producto correcto y lo mandó. En la misma visita retiran el otro.', { camion: true }), fin]),
           op('Mejor devolvele la plata', 'Elegiste devolver la plata.', [
             paso('atencion', 'Cambió la respuesta: se retira el producto y se devuelve el total.'),
             paso('facturacion', 'Preparó la nota de crédito.'),
@@ -144,4 +146,32 @@ const GUION = {
         ]),
     ];
   },
+};
+
+// Lo que le podés preguntar a cada uno. Contestan con los mismos datos de los casos.
+const CHARLA = {
+  atencion: (r) => [
+    ['¿Qué te preguntan más?', `Si hay ${min(r.prod[1].n)} y cuánto tarda el envío. Eso lo contesto al toque, a cualquier hora.`],
+    ['¿Y si no sabés algo?', 'No invento. Te lo paso a vos con el resumen y sigo con lo demás.']],
+  ventas: (r) => [
+    [`¿Cuánto sale ${min(r.prod[0].n)}?`, `${plata(r.prod[0].p)} más IVA, ${plata(r.prod[0].p * 1.21)} final. Lo saco de tu lista, así que si la cambiás, yo también cambio.`],
+    ['¿Podés hacer descuentos?', 'Puedo proponerlos. El OK lo das vos.']],
+  stock: (r) => [
+    ['¿Qué se está terminando?', `${r.prod[2].n}. Quedan ${r.prod[2].s} y se venden ${r.prod[2].d} por día. Yo pediría ya.`],
+    ['¿De qué hay de más?', `${r.prod[3].n}: hay ${r.prod[3].s}, para ${dias(Math.floor(r.prod[3].s / r.prod[3].d))}. Le avisé a Contenido para que lo muestre.`]],
+  proveedores: (r) => [
+    ['¿Quién es el más barato?', `${PROVEEDORES[2].n}, pero tarda ${dias(PROVEEDORES[2].dias)}. Si hay apuro conviene ${PROVEEDORES[1].n}.`],
+    ['¿Comprás sin preguntarme?', 'Nunca. Te dejo la orden lista y vos decidís.']],
+  facturacion: (r) => [
+    ['¿Facturás sola?', 'Preparo todo con los datos del pedido. Se emite cuando vos tocás el botón.'],
+    ['¿Y si me equivoco?', 'Preparo la nota de crédito y te la muestro antes de hacer nada.']],
+  administracion: (r) => [
+    [`¿Cuánto me deja ${min(r.prod[0].n)}?`, `${plata(r.prod[0].p - r.prod[0].c)} por unidad, antes de impuestos y gastos. Es el ${Math.round((1 - r.prod[0].c / r.prod[0].p) * 100)}% del precio.`],
+    ['¿Quién me debe plata?', `Por ahora nadie. Cuando le factures a ${r.cliente}, lo anoto y te aviso si se atrasa.`]],
+  marketing: (r) => [
+    ['¿Qué conviene mostrar?', `${r.prod[1].n}. Deja ${plata(r.prod[1].p - r.prod[1].c)} por unidad y hay ${r.prod[1].s} en stock.`],
+    ['¿Podés gastar de más?', 'No. Trabajo con el tope que me pongas y cualquier cambio te lo pregunto.']],
+  contenido: (r) => [
+    [`Escribime algo de ${min(r.prod[3].n)}`, `Va: "${r.prod[3].n}. Nos quedan ${r.prod[3].s} y salen hoy mismo. Pedilo por la tienda o escribinos." Si te gusta, lo programo.`],
+    ['¿De dónde sacás las fotos?', 'De las que ya tenés. Si falta alguna, te la pido.']],
 };
