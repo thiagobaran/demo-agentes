@@ -41,7 +41,7 @@ document.documentElement.classList.toggle('calma', calma);
 const nada = async () => {};
 let E = new Proxy({ fotos: {} }, { get: (o, k) => (k === 'then' ? undefined : k in o ? o[k] : nada) });
 try {
-  const { crearEscena } = await import('./escena.js?v=3');
+  const { crearEscena } = await import('./escena.js?v=4');
   await document.fonts?.load('800 40px Gabarito').catch(() => {});
   E = crearEscena($('escena'), $('capa'), AREAS, {
     calma, rapido, margen: () => $('celu').offsetWidth + 48, alTocar: (id) => abrirAgente(id), alPerro: () => tono(520, 780),

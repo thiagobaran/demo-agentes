@@ -105,7 +105,8 @@ export function crearEscena(host, capa, AREAS, op) {
     m.rotation.x = -PI / 2; m.position.set((x0 + x1) / 2, .004, (z0 + z1) / 2); mundo.add(m);
   };
   mundo.add(caja(ANCHO + .6, .6, FONDO + .6, '#efe8dc', ANCHO / 2, -.3, FONDO / 2, {}, .18));
-  piso(0, 0, ANCHO, FONDO, madera, 4);
+  // Los pisos no se enciman: a la misma altura parpadean
+  piso(0, 0, 15.6, FONDO, madera, 4);
   piso(15.6, 0, ANCHO, 6.4, null, 1, '#b9bec4');
   piso(15.6, 6.4, ANCHO, FONDO, baldosa, 1.5);
   mundo.add(caja(4, .5, FONDO + .6, '#7d838c', 24.5, -.42, FONDO / 2, {}, .16));
