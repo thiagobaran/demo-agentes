@@ -55,6 +55,7 @@ h1,#pista,fieldset{transition:opacity .4s,visibility .4s}
 .botones button:active,#rubros label:active span,.casos button:active,.ops button:active,#pie button:active{transform:scale(.96)}
 .legal{position:absolute;left:28px;bottom:20px;font-size:.84rem;max-width:calc(100% - var(--ancho) - 90px)}
 .legal a{color:inherit}
+#avisa{font-style:normal}
 
 /* Carteles sobre las personas */
 .tag{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:4px;padding:0;border:0;background:none;pointer-events:auto;will-change:transform}
@@ -150,8 +151,10 @@ p.escribe{padding:15px 15px 13px}
 .foto b{font-size:1.24rem;font-weight:800;line-height:1.05}
 .porque{margin:9px 0 11px;font-size:.92rem;color:#45474f}
 .ops{display:grid;gap:7px}
-.ops button,.fin button,#copiar{min-height:46px;padding:9px 14px;border:0;border-radius:23px;background:#ece5d6;font-weight:650;line-height:1.15;transition:transform .16s var(--sale)}
-.ops button:first-child,.fin button:not(.otro),#copiar{background:var(--marca);color:#fff}
+.ops button,.fin button,#copiar,#escribir{min-height:46px;padding:9px 14px;border:0;border-radius:23px;background:#ece5d6;font-weight:650;line-height:1.15;transition:transform .16s var(--sale)}
+.ops button:first-child,.fin button:not(.otro),#escribir{background:var(--marca);color:#fff}
+#escribir{display:grid;place-items:center;text-decoration:none}
+#copiar{background:#fffdf8}
 .resuelto .ops button{display:none}
 .resuelto .ops button.elegida{display:block;background:none;color:var(--gris);min-height:0;padding:0;text-align:left}
 .resuelto .ops button.elegida::before{content:"Elegiste: "}

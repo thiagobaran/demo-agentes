@@ -72,3 +72,7 @@ const ICONO = {
   mascotas: '<ellipse cx="50" cy="64" rx="19" ry="15"/><ellipse cx="26" cy="46" rx="7" ry="10"/><ellipse cx="42" cy="32" rx="7" ry="10"/><ellipse cx="59" cy="32" rx="7" ry="10"/><ellipse cx="75" cy="46" rx="7" ry="10"/>',
 };
 const icono = (id) => `<svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor">${ICONO[id]}</svg>`;
+
+// El mail ya es público en el portfolio. AVISOS es la función de api/uso.js: le llega un código, nunca el nombre de la empresa.
+// Vacío = no avisa. Se completa con la dirección del proyecto de Vercel cuando exista (demo-agentes.vercel.app es de otra persona).
+const CONTACTO = 'thiagobaranczuk@gmail.com', AVISOS = '';

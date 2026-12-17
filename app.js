@@ -12,6 +12,26 @@ const S = {
 const R = () => RUBROS[S.rubro];
 const empresa = () => S.empresa || 'Tu empresa';
 const espera = (ms) => new Promise((ok) => setTimeout(ok, rapido ? 4 : ms / S.vel));
+
+// ---------- Avisos de uso: qué se tocó, sin nombres ni datos de la persona ----------
+// ?yo: no avisa más desde este navegador (lo usa Thiago). ?prueba: avisa al servidor local (para probar).
+if (url.has('yo')) guardado('yo', 'si');
+const canal = url.has('prueba') ? '/api/uso' : AVISOS && location.hostname.endsWith('github.io') && !rapido && guardado('yo') !== 'si' && !navigator.globalPrivacyControl ? AVISOS : null;
+const AVISA = AVISOS ? 'Thiago recibe un aviso cuando alguien la usa. ' : '';
+$('avisa').textContent = AVISA;
+const visita = Math.random().toString(36).slice(2, 10);
+const codigo = (async () => {   // el mismo código lo calcula comercial/demo.py con la lista de empresas
+  if (!S.empresa || !crypto.subtle) return '';
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(S.empresa.toLowerCase()));
+  return [...new Uint8Array(b)].slice(0, 6).map((x) => x.toString(16).padStart(2, '0')).join('');
+})();
+async function avisarUso(e, extra) {
+  if (!canal) return;
+  const cuerpo = JSON.stringify({ e, id: await codigo, v: visita, r: S.rubro, ...extra });
+  fetch(canal, { method: 'POST', body: cuerpo, keepalive: true }).catch(() => {});
+}
+addEventListener('pointerdown', () => avisarUso('uso'), { once: true });   // recién al tocar: los robots que abren links no cuentan
+
 const nodo = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const listar = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 
@@ -21,7 +41,7 @@ document.documentElement.classList.toggle('calma', calma);
 const nada = async () => {};
 let E = new Proxy({ fotos: {} }, { get: (o, k) => (k === 'then' ? undefined : k in o ? o[k] : nada) });
 try {
-  const { crearEscena } = await import('./escena.js?v=2');
+  const { crearEscena } = await import('./escena.js?v=3');
   await document.fonts?.load('800 40px Gabarito').catch(() => {});
   E = crearEscena($('escena'), $('capa'), AREAS, {
     calma, rapido, margen: () => $('celu').offsetWidth + 48, alTocar: (id) => abrirAgente(id), alPerro: () => tono(520, 780),
@@ -86,7 +106,7 @@ function inicio() {
     ${S.hechos.size && !S.caso ? `<button type="button" class="cerrar" data-ir="cierre">${faltan ? 'Cerrar el día' : 'Cerrar el día y elegir por dónde empezar'}</button>` : ''}
     <h3>Preguntale a alguien</h3>
     <div class="equipo">${ids.map((a) => `<button type="button" data-ag="${a}">${foto(a)}<span>${AREAS[a].t}</span></button>`).join('')}</div>
-    <p class="pielegal">No manda, compra ni factura nada. Hecha por <a href="https://thiago-baranczuk.vercel.app" target="_blank" rel="noopener">Thiago Baranczuk</a></p>
+    <p class="pielegal">No manda, compra ni factura nada. ${AVISA}Hecha por <a href="https://thiago-baranczuk.vercel.app" target="_blank" rel="noopener">Thiago Baranczuk</a></p>
   </div>`));
   $('cuerpo').scrollTop = 0;
   $('cabeza').querySelector('[data-empresa]').textContent = empresa();
@@ -167,7 +187,8 @@ async function empezar(id) {
   await correr(GUION[id](R()), turno); if (turno !== S.turno) return;
   const p = S.pasos - p0, d = S.decisiones - d0, quedan = CASOS.filter((x) => x.id !== id && !S.hechos.has(x.id));
   S.caso = null; S.hechos.add(id); E.terminar(); document.body.classList.remove('ocupado');
-  hilo.append(nodo(`<div class="fin"><b>Listo</b><p>Ellos hicieron ${p} tareas. Vos tocaste ${d === 1 ? 'un botón' : `${d} botones`}.</p>${quedan.length ? `<button type="button" data-caso="${quedan[0].id}">¿Y si ${quedan[0].t}?</button>` : '<button type="button" data-ir="cierre">Cerrar el día</button>'}<button type="button" class="otro" data-ir="inicio">Ver todo</button></div>`));
+  hilo.append(nodo(`<div class="fin"><b>Listo</b><p>Ellos hicieron ${p} tareas. Vos tocaste ${d === 1 ? 'un botón' : `${d} botones`}.</p>${quedan.length ? `<button type="button" data-caso="${quedan[0].id}">¿Y si ${quedan[0].t}?</button>` : '<button type="button" data-ir="cierre">Cerrar el día</button>'}${quedan.length ? '<button type="button" class="otro" data-ir="cierre">Quiero algo así</button>' : '<button type="button" class="otro" data-ir="inicio">Ver todo</button>'}</div>`));
+  avisarUso('caso', { c: id });
   $('voz').textContent = 'Terminaron.'; if (S.vista === 'grupo') abajo(); else if (S.vista === 'inicio') inicio();
 }
 function cierre() {
@@ -178,10 +199,13 @@ function cierre() {
     <div id="lista" aria-live="polite"></div></div>`));
   $('cuerpo').scrollTop = 0; $('cuerpo').querySelector('[data-empresa]').textContent = empresa(); lista();
 }
-const textoLista = () => `Hola Thiago, en ${S.empresa || 'mi empresa'} empezaríamos por: ${listar([...S.elegidas].map((a) => AREAS[a].t.toLowerCase()))}.`;
+const textoLista = () => (S.elegidas.size
+  ? `Hola Thiago, en ${S.empresa || 'mi empresa'} empezaríamos por: ${listar([...S.elegidas].map((a) => AREAS[a].t.toLowerCase()))}.`
+  : `Hola Thiago, vi la demo y quiero saber cómo sería en ${S.empresa || 'mi empresa'}.`);
+const enlace = () => `mailto:${CONTACTO}?subject=${encodeURIComponent(`Agentes para ${S.empresa || 'mi empresa'}`)}&body=${encodeURIComponent(textoLista())}`;
 function lista() {
   const l = $('lista'); if (!l) return;
-  l.innerHTML = S.elegidas.size ? `<p class="carta">${esc(textoLista())}</p><button type="button" id="copiar">Copiar mensaje</button><p class="nota">Pegalo como respuesta al mail de Thiago.</p>` : '';
+  l.innerHTML = `<p class="carta">${esc(textoLista())}</p><a id="escribir" href="${esc(enlace())}">Escribirle a Thiago</a><button type="button" id="copiar">Copiar mensaje</button><p class="nota">Se abre tu mail con esto escrito. Lo mandás vos.</p>`;
 }
 async function copiar(b) {
   try { await navigator.clipboard.writeText(textoLista()); b.textContent = 'Copiado'; }
@@ -214,9 +238,10 @@ $('mover').setAttribute('aria-pressed', !calma);
 $('mover').onclick = mover;
 $('todo').onclick = () => E.ver(null);
 $('celu').onclick = (e) => {
+  if (e.target.closest('#escribir')) avisarUso('contacto', { a: [...S.elegidas] });
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
   if (b.classList.contains('volver')) { if (!S.caso) E.ver(null); mostrar('inicio'); } else if ('mover' in d) mover(); else if (d.caso) empezar(d.caso); else if (d.ir) mostrar(d.ir); else if (d.ag) abrirAgente(d.ag);
-  else if (d.q) contestar(S.vista, +d.q); else if (b.id === 'copiar') copiar(b);
+  else if (d.q) contestar(S.vista, +d.q); else if (b.id === 'copiar') { avisarUso('contacto', { a: [...S.elegidas] }); copiar(b); }
   else if (d.area) { if (!S.elegidas.delete(d.area)) S.elegidas.add(d.area); b.setAttribute('aria-pressed', S.elegidas.has(d.area)); E.saludar(d.area); tono(660); lista(); }
 };
